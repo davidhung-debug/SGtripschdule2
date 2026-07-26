@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>新加坡行程表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#eef4f1;
+    --paper-raised:#ffffff;
+    --ink:#182338;
+    --ink-soft:#57667e;
+    --line:#d8e2dd;
+    --accent:#e0703c;
+
+    --d1:#6b4e71; --d1-soft:#efe6f0;
+    --d2:#1f8a7d; --d2-soft:#deefec;
+    --d3:#c98a2c; --d3-soft:#f6ecd8;
+    --d4:#3b6e48; --d4-soft:#e2ede3;
+    --d5:#b9596b; --d5-soft:#f5e3e6;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Public Sans', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:48px;
+  }
+
+  /* ---- top bar ---- */
+  header.top{
+    position:sticky; top:0; z-index:50;
+    background:rgba(238,244,241,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+    padding:14px 16px 10px;
+  }
+  .trip-title{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:20px;
+    letter-spacing:-0.01em;
+    margin:0 0 2px;
+  }
+  .trip-sub{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin:0 0 12px;
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.02em;
+  }
+  nav.day-tabs{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+  }
+  nav.day-tabs::-webkit-scrollbar{display:none;}
+  nav.day-tabs button{
+    flex:0 0 auto;
+    border:1px solid var(--line);
+    background:var(--paper-raised);
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    font-weight:600;
+    padding:7px 12px;
+    border-radius:999px;
+    white-space:nowrap;
+    transition:all .15s ease;
+  }
+  nav.day-tabs button.active{
+    color:#fff;
+    border-color:transparent;
+  }
+  nav.day-tabs button[data-day="Day 1"].active{background:var(--d1);}
+  nav.day-tabs button[data-day="Day 2"].active{background:var(--d2);}
+  nav.day-tabs button[data-day="Day 3"].active{background:var(--d3);}
+  nav.day-tabs button[data-day="Day 4"].active{background:var(--d4);}
+  nav.day-tabs button[data-day="Day 5"].active{background:var(--d5);}
+
+  main{max-width:560px; margin:0 auto; padding:18px 14px 0;}
+
+  /* ---- boarding-pass day header ---- */
+  .day-section{margin-bottom:34px; scroll-margin-top:104px;}
+  .pass{
+    position:relative;
+    border-radius:16px;
+    padding:18px 18px 16px;
+    color:#fff;
+    overflow:hidden;
+    margin-bottom:16px;
+  }
+  .pass::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:0;
+    height:0;
+    border-bottom:2px dashed rgba(255,255,255,0.45);
+    margin:0 18px;
+  }
+  .pass[data-day="Day 1"]{background:linear-gradient(135deg,var(--d1),#4d3958);}
+  .pass[data-day="Day 2"]{background:linear-gradient(135deg,var(--d2),#166058);}
+  .pass[data-day="Day 3"]{background:linear-gradient(135deg,var(--d3),#a06a1a);}
+  .pass[data-day="Day 4"]{background:linear-gradient(135deg,var(--d4),#274d30);}
+  .pass[data-day="Day 5"]{background:linear-gradient(135deg,var(--d5),#8c3f4d);}
+
+  .pass-row{display:flex; justify-content:space-between; align-items:flex-start;}
+  .pass-daynum{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:34px;
+    line-height:1;
+  }
+  .pass-code{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    text-align:right;
+    opacity:0.9;
+    line-height:1.5;
+  }
+  .pass-theme{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:16.5px;
+    margin-top:6px;
+  }
+  .pass-date{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    opacity:0.85;
+    margin-top:2px;
+  }
+
+  /* ---- timeline ---- */
+  .timeline{position:relative; padding-left:20px;}
+  .timeline::before{
+    content:"";
+    position:absolute;
+    left:5px; top:6px; bottom:6px;
+    width:2px;
+    background:var(--line);
+  }
+  .item{position:relative; padding-bottom:16px;}
+  .item:last-child{padding-bottom:0;}
+  .dot{
+    position:absolute;
+    left:-20px; top:4px;
+    width:12px; height:12px;
+    border-radius:50%;
+    border:2.5px solid var(--paper);
+    box-shadow:0 0 0 1.5px var(--line);
+  }
+  [data-day="Day 1"] .dot{background:var(--d1);}
+  [data-day="Day 2"] .dot{background:var(--d2);}
+  [data-day="Day 3"] .dot{background:var(--d3);}
+  [data-day="Day 4"] .dot{background:var(--d4);}
+  [data-day="Day 5"] .dot{background:var(--d5);}
+
+  .time{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+    display:block;
+  }
+  .card{
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:12px 13px;
+  }
+  .card-top{display:flex; align-items:center; gap:7px; margin-bottom:4px;}
+  .cat-pill{
+    font-size:10.5px;
+    font-weight:600;
+    padding:2px 8px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+  [data-day="Day 1"] .cat-pill{background:var(--d1-soft); color:var(--d1);}
+  [data-day="Day 2"] .cat-pill{background:var(--d2-soft); color:var(--d2);}
+  [data-day="Day 3"] .cat-pill{background:var(--d3-soft); color:var(--d3);}
+  [data-day="Day 4"] .cat-pill{background:var(--d4-soft); color:var(--d4);}
+  [data-day="Day 5"] .cat-pill{background:var(--d5-soft); color:var(--d5);}
+
+  .title{
+    font-weight:700;
+    font-size:15px;
+    line-height:1.35;
+  }
+  .detail{
+    font-size:13px;
+    color:#3c4a5e;
+    line-height:1.5;
+    margin:5px 0 8px;
+  }
+  .chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .chip{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:4px 8px;
+    display:flex; align-items:center; gap:4px;
+    line-height:1.3;
+  }
+  .chip.note{color:#8a5a1c; background:#fbf3e6; border-color:#f0dcb8;}
+
+  footer{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    opacity:0.7;
+    margin-top:26px;
+  }
+
+  /* ---- checklist tab ---- */
+  nav.day-tabs button[data-day="checklist"].active{background:var(--accent);}
+
+  .pass[data-day="checklist"]{background:linear-gradient(135deg,var(--accent),#a64620);}
+
+  .check-group{margin-bottom:16px;}
+  .check-group-title{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:15px;
+    margin:0 0 10px 2px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .check-sub{
+    font-size:11px;
+    font-weight:600;
+    color:var(--accent);
+    letter-spacing:0.04em;
+    margin:12px 0 6px 2px;
+  }
+  .check-sub:first-child{margin-top:0;}
+  ul.check-list{list-style:none; margin:0 0 4px; padding:0;}
+  ul.check-list li{
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:10px;
+    margin-bottom:6px;
+    padding:10px 12px;
+    display:flex; align-items:center; gap:10px;
+    font-size:14px;
+    transition:opacity .15s ease;
+  }
+  ul.check-list li input[type="checkbox"]{
+    width:18px; height:18px;
+    accent-color:var(--accent);
+    flex:0 0 auto;
+  }
+  ul.check-list li.checked{opacity:0.45;}
+  ul.check-list li.checked span{text-decoration:line-through;}
+  .note-card{
+    background:#fbf3e6;
+    border:1px solid #f0dcb8;
+    border-radius:10px;
+    padding:10px 12px;
+    font-size:13px;
+    color:#8a5a1c;
+    margin-bottom:6px;
+  }
+  .progress-wrap{
+    display:flex; align-items:center; gap:8px;
+    margin:2px 2px 18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+  }
+  .progress-bar{
+    flex:1; height:6px; border-radius:999px;
+    background:var(--line); overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; background:var(--accent);
+    width:0%; transition:width .2s ease;
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <p class="trip-title">新加坡母女行 ✈ 實習同行</p>
+  <p class="trip-sub">7.31 — 8.4 · SIN</p>
+  <nav class="day-tabs" id="dayTabs"></nav>
+</header>
+
+<main id="main"></main>
+
+<footer>— 行程結束 · 一路順風 —</footer>
+
+<script>
+const DATA = [{"day": "Day 1", "date": "Day 1 (7/31 五)", "time": "19:00", "cat": "抵達", "title": "樟宜機場落地", "detail": "辦理自動通關、領取行李", "transport": "-", "note": "出發前填寫 SG Arrival Card"}, {"day": "Day 1", "date": "Day 1 (7/31 五)", "time": "19:45 - 20:15", "cat": "景點", "title": "星耀樟宜 HSBC 雨漩渦瀑布", "detail": "行李寄放後直接去看瀑布燈光秀，一落地就先驚艷", "transport": "步行（機場內連通）", "note": "先寄放行李、確認當晚燈光秀場次時間"}, {"day": "Day 1", "date": "Day 1 (7/31 五)", "time": "20:15 - 20:45", "cat": "交通", "title": "星耀樟宜 ➔ 飯店/餐廳", "detail": "看完瀑布再叫車進市區，省時省力", "transport": "Grab 專車", "note": "手機綁定信用卡"}, {"day": "Day 1", "date": "Day 1 (7/31 五)", "time": "21:00 之後", "cat": "美食/夜景", "title": "克拉碼頭老友聚餐", "detail": "享用晚餐/夜宵，順便欣賞新加坡河畔夜景", "transport": "步行", "note": "建議提前預約熱門餐廳、告知朋友可能晚到"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "08:30 - 09:30", "cat": "早餐", "title": "亞坤咖哩吐司 (Ya Kun)", "detail": "酥脆咖哩吐司沾半熟蛋，搭配道地熱奶茶", "transport": "步行", "note": "必點套餐 A (Kaya Toast Set)"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "09:30 - 11:30", "cat": "文化/拍照", "title": "哈芝巷 & 蘇丹回教堂", "detail": "欣賞金色圓頂教堂，漫步繽紛壁畫巷弄拍美照", "transport": "步行", "note": "穿著彩繪巷拍起來好看的衣服"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "11:40 - 13:00", "cat": "午餐", "title": "黃亞細肉骨茶 / 讚美廣場", "detail": "享用濃郁胡椒香潮州肉骨茶，配油條暖胃", "transport": "步行 / 短程叫車", "note": "-"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "13:00 - 14:15", "cat": "休息", "title": "回 Midtown 飯店整理", "detail": "稍作休息梳洗、避開正午最熱時段", "transport": "步行", "note": "-"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "14:30 - 15:00", "cat": "交通", "title": "飯店 ➔ 花柏山纜車站", "detail": "叫專車直達纜車站", "transport": "Grab 專車", "note": "-"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "15:00 - 15:45", "cat": "景點", "title": "花柏山空中纜車 🚡", "detail": "搭纜車跨海進聖淘沙，360度俯瞰海港全景", "transport": "纜車", "note": "Klook 買票（花柏山線）"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "15:45 - 16:30", "cat": "景點", "title": "聖淘沙心之音 (Sensoryscape)", "detail": "漫步全新幾何建築感官步道，拍氣質大片", "transport": "步行", "note": "免費景點"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "16:30 - 17:30", "cat": "休閒", "title": "西樂索海灘 (Siloso Beach)", "detail": "海景餐廳喝新鮮椰子水、吹海風放鬆", "transport": "步行", "note": "準備防曬/墨鏡"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "17:30 - 19:00", "cat": "美食", "title": "聖淘沙 / 怡豐城 (VivoCity) 晚餐", "detail": "直接在同一區域用餐，不必再跨區奔波", "transport": "步行 / 短程叫車", "note": "可挑海景餐廳或 VivoCity 美食街"}, {"day": "Day 2", "date": "Day 2 (8/1 六)", "time": "19:15 之後", "cat": "回程", "title": "晚餐地點 ➔ 飯店", "detail": "吃飽直接搭專車回飯店早點休息，為隔天新加坡河遊船留體力", "transport": "Grab 專車", "note": "-"}, {"day": "Day 3", "date": "Day 3 (8/2 日)", "time": "09:30 - 11:30", "cat": "文化", "title": "小印度 (Little India)", "detail": "逛彩繪建築（陳東齡故居）、感受異國香料文化", "transport": "MRT 地鐵", "note": "嗶信用卡進站"}, {"day": "Day 3", "date": "Day 3 (8/2 日)", "time": "11:30 - 13:30", "cat": "美食", "title": "牛車水 (Chinatown)", "detail": "參觀佛牙寺龍華院，前往麥士威吃天天海南雞飯", "transport": "MRT 地鐵 / 步行", "note": "準備少量零錢現金"}, {"day": "Day 3", "date": "Day 3 (8/2 日)", "time": "14:00 - 16:30", "cat": "購物/下午茶", "title": "金沙購物商城 (MBS)", "detail": "全冷氣逛街，於 TWG Tea Salon 享用貴婦下午茶", "transport": "MRT 地鐵 / 叫車", "note": "TWG 建議提前訂位"}, {"day": "Day 3", "date": "Day 3 (8/2 日)", "time": "17:00 - 18:30", "cat": "打卡", "title": "魚尾獅公園 (Merlion Park)", "detail": "拍攝經典「接水」打卡照，遠眺金沙建築群", "transport": "散步 / 叫車", "note": "可搭 Grab 到濱海灣花園"}, {"day": "Day 3", "date": "Day 3 (8/2 日)", "time": "19:15 - 20:15", "cat": "體驗", "title": "新加坡河遊船 (Singapore River Cruise)", "detail": "克拉碼頭登船，坐著吹晚風欣賞濱海灣夜景", "transport": "遊船", "note": "Klook 買票"}, {"day": "Day 3", "date": "Day 3 (8/2 日)", "time": "20:45 - 21:15", "cat": "夜景", "title": "超級樹燈光秀 (Supertree Grove)", "detail": "濱海灣花園躺草地仰望巨樹音樂燈光秀", "transport": "叫車 / 步行", "note": "免費景點，提前15分找位置"}, {"day": "Day 4", "date": "Day 4 (8/3 一)", "time": "09:00 - 09:30", "cat": "通勤", "title": "市區 ➔ Jurong East", "detail": "兩人同行，綠線一線直達", "transport": "MRT 綠線", "note": "一線直達不用換車"}, {"day": "Day 4", "date": "Day 4 (8/3 一)", "time": "10:00 - 18:00", "cat": "實習", "title": "妳：Q&M 見習首日", "detail": "妳去 IMM 報到開始實習", "transport": "-", "note": "帶齊見習所需文件/證件"}, {"day": "Day 4", "date": "Day 4 (8/3 一)", "time": "10:00 - 18:00", "cat": "購物", "title": "媽媽：IMM Outlet 暢快血拼", "detail": "新加坡最大 Outlet，全室內冷氣、品牌折扣多", "transport": "步行", "note": "媽媽自由購物放空日"}, {"day": "Day 4", "date": "Day 4 (8/3 一)", "time": "18:00 - 19:15", "cat": "慶祝", "title": "IMM 商場會合晚餐", "detail": "兩人會合享用美食，慶祝實習首日順利完工", "transport": "步行", "note": "IMM 內美食選擇多"}, {"day": "Day 4", "date": "Day 4 (8/3 一)", "time": "19:30 - 20:00", "cat": "交通", "title": "IMM ➔ 夜間野生動物園 (Mandai)", "detail": "吃飽直接叫車前往夜間動物園，車程約 30-35 分鐘", "transport": "Grab 專車", "note": "建議先在車上補妝/休息"}, {"day": "Day 4", "date": "Day 4 (8/3 一)", "time": "20:15 - 22:30", "cat": "重頭戲", "title": "夜間野生動物園 (Night Safari)", "detail": "1. 搭遊園火車 2. 走雨林小徑探險 3. 看夜晚精靈表演", "transport": "園區火車 + 步行", "note": "預訂 20:15 入場、噴防蚊液、預約表演座位"}, {"day": "Day 4", "date": "Day 4 (8/3 一)", "time": "22:30 之後", "cat": "回程", "title": "動物園 ➔ 飯店", "detail": "玩累了直接搭專車回飯店，這是媽媽在新加坡最後一個晚上", "transport": "Grab 專車", "note": "-"}, {"day": "Day 5", "date": "Day 5 (8/4 二)", "time": "08:30 - 09:00", "cat": "歡送", "title": "飯店辦理退房", "detail": "幫媽媽叫專車直達樟宜機場（11:45 航班）", "transport": "Grab 專車", "note": "確認媽媽拿好護照與紙本機票"}, {"day": "Day 5", "date": "Day 5 (8/4 二)", "time": "09:30 - 10:45", "cat": "機場", "title": "媽媽：樟宜機場託運/買伴手禮", "detail": "辦理 Check-in、看雨漩渦大瀑布、買班蘭綠蛋糕", "transport": "步行", "note": "印出紙本機票放入媽媽包包"}, {"day": "Day 5", "date": "Day 5 (8/4 二)", "time": "10:00", "cat": "實習", "title": "妳：第二天實習開始", "detail": "順利抵達見習地點，展開專屬實習生活", "transport": "MRT 地鐵", "note": "-"}, {"day": "Day 5", "date": "Day 5 (8/4 二)", "time": "11:45", "cat": "返台", "title": "媽媽搭機起飛回台北 ✈️", "detail": "媽媽帶著滿滿回憶安心返台", "transport": "飛機", "note": "-"}];
+
+const ICONS = {
+  "抵達":"🛬","景點":"📍","交通":"🚗","美食/夜景":"🍽️","早餐":"🍳","文化/拍照":"🕌",
+  "午餐":"🍜","休息":"😴","休閒":"🏖️","美食":"🍽️","回程":"🔙","文化":"🕌",
+  "購物/下午茶":"🍰","打卡":"📸","體驗":"🚤","夜景":"✨","通勤":"🚇","實習":"🎓",
+  "購物":"🛍️","慶祝":"🎉","重頭戲":"🌙","歡送":"🧳","機場":"🛫","返台":"✈️"
+};
+
+const THEMES = {
+  "Day 1":"深夜抵達 · 老友聚餐","Day 2":"南線一日：文化早市到海島夕陽",
+  "Day 3":"城市巡禮：印度、牛車水、濱海灣","Day 4":"實習首日 · 母女最後一夜狂歡",
+  "Day 5":"珍重再見 · 交接實習棒"
+};
+const CODES = {
+  "Day 1":"SIN ARR · 07-31","Day 2":"HAJI–SENTOSA · 08-01","Day 3":"CBD–BAY · 08-02",
+  "Day 4":"JRE–MANDAI · 08-03","Day 5":"SIN DEP · 08-04"
+};
+
+const CHECKLIST = [
+  { key:"luggage", icon:"💼", title:"大行李箱", groups:[
+      { sub:"衣服", items:["西裝 1 套","白襯衫 數件","長褲 4 套","休閒服／polo 衫／休閒長褲","內衣褲襪 5 套","薄外套","皮鞋與休閒鞋 各 1 雙"] },
+      { sub:"洗護", items:["防曬乳","防蚊液","人工淚液","隱形眼鏡","刮鼻毛器","電動刮鬍刀"] },
+      { note:"預留伴手禮空間" }
+  ]},
+  { key:"backpack", icon:"🎒", title:"隨身背包", groups:[
+      { sub:"3C", items:["電腦","平板","滑鼠","鍵盤","觸控筆","耳機","手機充電座","延長線","英規轉接頭","手機掛繩"] },
+      { sub:"文件金流", items:["護照","護照與保險影本","新幣現金","eSIM"] },
+      { sub:"隨身", items:["鉛筆盒","保溫杯","濕紙巾","衛生紙","折疊傘"] },
+      { sub:"藥品", items:["胃藥","感冒藥","消炎藥","益生菌"] }
+  ]},
+  { key:"local", icon:"🇸🇬", title:"當地採買", groups:[
+      { items:["洗面乳","乳液","棉花棒","折疊衣架","曬衣繩","洗衣袋","洗衣球","環保袋","牙刷","牙膏","漱口水"] }
+  ]},
+  { key:"dates", icon:"📅", title:"重要日程", groups:[
+      { items:["7 月 29 日：填寫新加坡入境卡"], noCheck:true }
+  ]}
+];
+
+const days = [...new Set(DATA.map(d=>d.day))];
+const main = document.getElementById('main');
+const tabs = document.getElementById('dayTabs');
+
+// ---- checklist tab (rendered first) ----
+(function(){
+  const btn = document.createElement('button');
+  btn.textContent = '📋 清單';
+  btn.dataset.day = 'checklist';
+  btn.onclick = ()=> document.getElementById('sec-checklist').scrollIntoView({behavior:'smooth', block:'start'});
+  tabs.appendChild(btn);
+
+  const section = document.createElement('section');
+  section.className = 'day-section';
+  section.id = 'sec-checklist';
+  section.innerHTML = `
+    <div class="pass" data-day="checklist">
+      <div class="pass-row">
+        <div class="pass-daynum" style="font-size:26px;">行前清單</div>
+        <div class="pass-code">PACKING<br>CHECKLIST</div>
+      </div>
+      <div class="pass-theme">出發一個月前開始準備</div>
+      <div class="pass-date">一個一個打勾，出發前不漏帶</div>
+    </div>
+    <div class="progress-wrap">
+      <span id="progressLabel">0 / 0</span>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div id="checklistBody"></div>
+  `;
+  main.appendChild(section);
+
+  const body = section.querySelector('#checklistBody');
+  let totalCheckable = 0;
+
+  CHECKLIST.forEach(group=>{
+    const g = document.createElement('div');
+    g.className = 'check-group';
+    let html = `<div class="check-group-title">${group.icon} ${group.title}</div>`;
+    group.groups.forEach(sub=>{
+      if(sub.note){
+        html += `<div class="note-card">🎁 ${sub.note}</div>`;
+        return;
+      }
+      if(sub.sub) html += `<div class="check-sub">${sub.sub}</div>`;
+      html += `<ul class="check-list">`;
+      sub.items.forEach(item=>{
+        if(sub.noCheck){
+          html += `<li><span>📌 ${item}</span></li>`;
+        } else {
+          totalCheckable++;
+          html += `<li><input type="checkbox"/><span>${item}</span></li>`;
+        }
+      });
+      html += `</ul>`;
+    });
+    g.innerHTML = html;
+    body.appendChild(g);
+  });
+
+  const boxes = [...body.querySelectorAll('input[type="checkbox"]')];
+  const progressLabel = section.querySelector('#progressLabel');
+  const progressFill = section.querySelector('#progressFill');
+  function updateProgress(){
+    const done = boxes.filter(b=>b.checked).length;
+    progressLabel.textContent = `${done} / ${boxes.length}`;
+    progressFill.style.width = boxes.length ? (done/boxes.length*100)+'%' : '0%';
+  }
+  boxes.forEach(b=>{
+    b.addEventListener('change', ()=>{
+      b.closest('li').classList.toggle('checked', b.checked);
+      updateProgress();
+    });
+  });
+  updateProgress();
+})();
+
+days.forEach(day=>{
+  const btn = document.createElement('button');
+  btn.textContent = day.replace('Day ','D');
+  btn.dataset.day = day;
+  btn.onclick = ()=> document.getElementById('sec-'+day).scrollIntoView({behavior:'smooth', block:'start'});
+  tabs.appendChild(btn);
+
+  const items = DATA.filter(d=>d.day===day);
+  const section = document.createElement('section');
+  section.className = 'day-section';
+  section.id = 'sec-'+day;
+
+  const fullDate = items[0].date;
+  section.innerHTML = `
+    <div class="pass" data-day="${day}">
+      <div class="pass-row">
+        <div class="pass-daynum">${day.replace('Day ','')}</div>
+        <div class="pass-code">${CODES[day]||''}<br>ITINERARY</div>
+      </div>
+      <div class="pass-theme">${THEMES[day]||''}</div>
+      <div class="pass-date">${fullDate}</div>
+    </div>
+    <div class="timeline" data-day="${day}"></div>
+  `;
+  const tl = section.querySelector('.timeline');
+  items.forEach(it=>{
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `
+      <div class="dot"></div>
+      <span class="time">${it.time}</span>
+      <div class="card">
+        <div class="card-top">
+          <span class="cat-pill">${ICONS[it.cat]||'•'} ${it.cat}</span>
+        </div>
+        <div class="title">${it.title}</div>
+        <div class="detail">${it.detail}</div>
+        <div class="chips">
+          ${it.transport && it.transport!=='-' ? `<span class="chip">🚦 ${it.transport}</span>` : ''}
+          ${it.note && it.note!=='-' ? `<span class="chip note">📝 ${it.note}</span>` : ''}
+        </div>
+      </div>
+    `;
+    tl.appendChild(el);
+  });
+  main.appendChild(section);
+});
+
+// active tab tracking on scroll
+const sections = [document.getElementById('sec-checklist'), ...days.map(d=>document.getElementById('sec-'+d))];
+const tabButtons = [...tabs.querySelectorAll('button')];
+function setActive(day){
+  tabButtons.forEach(b=>b.classList.toggle('active', b.dataset.day===day));
+}
+setActive('checklist');
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      setActive(e.target.id.replace('sec-',''));
+      const btn = tabs.querySelector(`button[data-day="${e.target.id.replace('sec-','')}"]`);
+      if(btn) btn.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+    }
+  });
+}, {rootMargin:'-40% 0px -55% 0px', threshold:0});
+sections.forEach(s=>io.observe(s));
+</script>
+</body>
+</html>
